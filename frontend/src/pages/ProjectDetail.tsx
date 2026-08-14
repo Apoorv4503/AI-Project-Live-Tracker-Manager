@@ -7,6 +7,9 @@ import {
   Calendar, GitBranch, Loader2, AlertCircle, 
   Trash2, Edit, Plus, Users, UserMinus, ArrowLeft, X, LogOut, CheckCircle
 } from 'lucide-react';
+import { TaskBoard } from '../components/TaskBoard';
+import { CreateTaskModal, TaskDetailsDrawer } from '../components/TaskDialogs';
+import { ActivityFeed } from '../components/ActivityFeed';
 
 interface ProjectMember {
   id: string;
@@ -45,6 +48,8 @@ export const ProjectDetail: React.FC = () => {
   // Modals / forms states
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
 
   // Edit form states
   const [editName, setEditName] = useState('');
@@ -72,6 +77,18 @@ export const ProjectDetail: React.FC = () => {
   });
 
   const project = data?.project;
+
+  // Fetch tasks (for existing tasks dependencies input)
+  const { data: tasksData } = useQuery({
+    queryKey: ['tasks', id],
+    queryFn: async () => {
+      const res = await axios.get(`/api/projects/${id}/tasks`);
+      return res.data;
+    },
+    enabled: !!id,
+  });
+
+  const tasks = tasksData?.tasks || [];
 
   // Initialize edit form when opening modal
   const openEditModal = () => {
@@ -273,8 +290,8 @@ export const ProjectDetail: React.FC = () => {
       {/* Main Workspace Layout */}
       <main className="max-w-7xl mx-auto px-6 py-10 flex-grow w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
         
-        {/* Left Columns (Project details & statistics) */}
-        <div className="lg:col-span-2 space-y-6">
+        {/* Left Columns (Project details & task board) */}
+        <div className="lg:col-span-2 space-y-8">
           
           {/* Main Info Card */}
           <div className="bg-slate-900/40 border border-slate-900 rounded-3xl p-6.5 relative overflow-hidden group shadow-xl">
@@ -351,17 +368,19 @@ export const ProjectDetail: React.FC = () => {
             </div>
           </div>
 
-          {/* Prompt 05 Workspace Placeholder */}
-          <div className="bg-slate-900/25 border border-dashed border-slate-900 rounded-3xl p-16 text-center text-slate-500">
-            <h3 className="text-md font-bold text-slate-400">Board & Task Management</h3>
-            <p className="text-xs max-w-sm mx-auto mt-1 leading-relaxed">
-              Task boards, lists, milestone completions, and drag-and-drop actions are coming in **Prompt 05**.
-            </p>
+          {/* Interactive Tasks Kanban Board */}
+          <div className="bg-slate-900/10 border border-slate-900 rounded-3xl p-6 shadow-xl">
+            <TaskBoard
+              projectId={project.id}
+              onOpenTaskDetails={setSelectedTask}
+              onOpenCreateTask={() => setIsCreateTaskOpen(true)}
+            />
           </div>
         </div>
 
-        {/* Right Column (Members & Invites) */}
+        {/* Right Column (Members, Invites, and Activity Feed) */}
         <div className="space-y-6">
+          {/* Project Members Panel */}
           <div className="bg-slate-900/50 border border-slate-900 rounded-3xl p-6 shadow-xl space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-900/80">
               <div className="flex items-center space-x-2.5">
@@ -434,7 +453,7 @@ export const ProjectDetail: React.FC = () => {
             )}
 
             {/* Members List */}
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 pt-2 max-h-[220px] overflow-y-auto custom-scrollbar">
               {project.members.map((member) => {
                 const memberIsOwner = project.ownerId === member.user.id;
                 return (
@@ -483,6 +502,11 @@ export const ProjectDetail: React.FC = () => {
                 );
               })}
             </div>
+          </div>
+
+          {/* Project Activity Log Audit Trail */}
+          <div className="bg-slate-900/50 border border-slate-900 rounded-3xl p-6 shadow-xl">
+            <ActivityFeed projectId={project.id} />
           </div>
         </div>
       </main>
@@ -549,7 +573,7 @@ export const ProjectDetail: React.FC = () => {
                     type="date"
                     value={editStartDate}
                     onChange={(e) => setEditStartDate(e.target.value)}
-                    className="block w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500 transition-all text-sm"
+                    className="block w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/45 text-sm"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -560,7 +584,7 @@ export const ProjectDetail: React.FC = () => {
                     type="date"
                     value={editDeadline}
                     onChange={(e) => setEditDeadline(e.target.value)}
-                    className="block w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500 transition-all text-sm"
+                    className="block w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/45 text-sm"
                   />
                 </div>
               </div>
@@ -662,6 +686,26 @@ export const ProjectDetail: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Task Creation & Detail Dialog Overlays */}
+      {isCreateTaskOpen && (
+        <CreateTaskModal
+          projectId={project.id}
+          members={project.members}
+          existingTasks={tasks}
+          onClose={() => setIsCreateTaskOpen(false)}
+        />
+      )}
+
+      {selectedTask && (
+        <TaskDetailsDrawer
+          projectId={project.id}
+          taskId={selectedTask.id}
+          members={project.members}
+          existingTasks={tasks}
+          onClose={() => setSelectedTask(null)}
+        />
       )}
     </div>
   );
