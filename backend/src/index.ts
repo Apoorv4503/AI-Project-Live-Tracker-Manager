@@ -4,6 +4,8 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
+import authRouter from './routes/auth';
+
 dotenv.config();
 
 const app = express();
@@ -14,6 +16,9 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json());
+
+// Auth Routes
+app.use('/api/auth', authRouter);
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {

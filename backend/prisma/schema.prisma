@@ -1,5 +1,5 @@
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -7,73 +7,37 @@ generator client {
   provider = "prisma-client-js"
 }
 
-enum ProjectStatus {
-  PLANNING
-  ACTIVE
-  ON_HOLD
-  COMPLETED
-  ARCHIVED
-}
-
-enum ProjectRole {
-  OWNER
-  ADMIN
-  MEMBER
-  VIEWER
-}
-
-enum TaskStatus {
-  TODO
-  IN_PROGRESS
-  IN_REVIEW
-  BLOCKED
-  COMPLETED
-}
-
-enum TaskPriority {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
-enum MilestoneStatus {
-  PLANNED
-  ACTIVE
-  COMPLETED
-}
-
 model User {
-  id           String          @id @default(uuid())
-  email        String          @unique
+  id           String            @id @default(uuid())
+  email        String            @unique
   passwordHash String
   name         String
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 
-  ownedProjects     Project[]        @relation("ProjectOwner")
+  ownedProjects      Project[]         @relation("ProjectOwner")
   projectMemberships ProjectMember[]
-  assignedTasks     Task[]
-  comments          TaskComment[]
-  activities        ProjectActivity[]
-  notifications     Notification[]
+  assignedTasks      Task[]
+  comments           TaskComment[]
+  activities         ProjectActivity[]
+  notifications      Notification[]
 
   @@index([email])
 }
 
 model Project {
-  id            String        @id @default(uuid())
+  id            String            @id @default(uuid())
   name          String
   description   String?
-  status        ProjectStatus @default(PLANNING)
+  status        String            @default("PLANNING")
   startDate     DateTime?
   deadline      DateTime?
   repositoryUrl String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
   ownerId       String
-  owner         User          @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User              @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
   members       ProjectMember[]
   tasks         Task[]
@@ -84,15 +48,15 @@ model Project {
 }
 
 model ProjectMember {
-  id        String      @id @default(uuid())
-  role      ProjectRole @default(MEMBER)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id        String   @id @default(uuid())
+  role      String   @default("MEMBER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   projectId String
-  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   userId    String
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, userId])
   @@index([projectId])
@@ -103,12 +67,12 @@ model Task {
   id             String       @id @default(uuid())
   title          String
   description    String?
-  status         TaskStatus   @default(TODO)
-  priority       TaskPriority @default(MEDIUM)
+  status         String       @default("TODO")
+  priority       String       @default("MEDIUM")
   dueDate        DateTime?
   estimatedHours Float?
   actualHours    Float?
-  tags           String[]
+  tags           String       @default("")
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -148,16 +112,16 @@ model TaskComment {
 }
 
 model Milestone {
-  id          String          @id @default(uuid())
+  id          String   @id @default(uuid())
   name        String
   description String?
   dueDate     DateTime?
-  status      MilestoneStatus @default(PLANNED)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  status      String   @default("PLANNED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   projectId   String
-  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   tasks       Task[]
 
   @@index([projectId])
