@@ -5,6 +5,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 
 import authRouter from './routes/auth';
+import projectsRouter from './routes/projects';
 
 dotenv.config();
 
@@ -19,6 +20,9 @@ app.use(express.json());
 
 // Auth Routes
 app.use('/api/auth', authRouter);
+
+// Projects Routes
+app.use('/api/projects', projectsRouter);
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {
